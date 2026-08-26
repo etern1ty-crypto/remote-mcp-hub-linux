@@ -5,6 +5,7 @@
   "allowCommandExecution": true,
   "defaultCommandTimeoutMs": 60000,
   "maxFileSizeReadMb": 10,
-  "tunnelAutoStart": false,
+  "tunnelAutoStart": true,
   "corsOrigins": "*"
 }
+

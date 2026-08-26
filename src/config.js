@@ -10,11 +10,11 @@ const CONFIG_PATH = path.join(__dirname, '..', 'config.json');
 const DEFAULT_CONFIG = {
   port: 3800,
   bearerToken: '',
-  allowedRoots: [], // Empty array means full system access (all drives), or specify ['C:\\', ...]
+  allowedRoots: [], // Empty array means full system access (all files/dirs)
   allowCommandExecution: true,
   defaultCommandTimeoutMs: 60000,
   maxFileSizeReadMb: 10,
-  tunnelAutoStart: false,
+  tunnelAutoStart: true,
   corsOrigins: '*'
 };
 
