@@ -33,7 +33,7 @@ export function loadConfig() {
     }
   }
 
-  if (!config.bearerToken || config.bearerToken.trim().length === 0) {
+  if (!config.bearerToken || config.bearerToken.trim().length === 0 || config.bearerToken === 'YOUR_SECURE_BEARER_TOKEN') {
     config.bearerToken = generateSecureToken();
     saveConfig(config);
     console.log(`[Config] Generated initial Bearer Token: ${config.bearerToken}`);

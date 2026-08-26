@@ -537,13 +537,23 @@ const autoTunnel = process.argv.includes('--tunnel') || process.env.AUTO_TUNNEL 
 
 tunnelManager.on('status', (st) => {
   if (st.status === 'running' && st.url) {
-    console.log(`\n=============================================================================`);
-    console.log(`🟢 Cloudflare Tunnel успешно активен!`);
-    console.log(`📡 MCP Server URL для подключения нейросети (Notion AI / Claude / Cursor):`);
-    console.log(`   👉 ${st.url}/sse`);
-    console.log(`🔑 Bearer Token:`);
-    console.log(`   👉 ${config.bearerToken}`);
-    console.log(`=============================================================================\n`);
+    try {
+      fs.writeFileSync(path.join(__dirname, '..', '.tunnel_info'), JSON.stringify({
+        url: `${st.url}/sse`,
+        token: config.bearerToken,
+        updatedAt: new Date().toISOString()
+      }, null, 2));
+    } catch (e) {}
+
+    console.log(`\n------------------------------------------------------------`);
+    console.log(`🟢 ТУННЕЛЬ АКТИВЕН!`);
+    console.log(`------------------------------------------------------------`);
+    console.log(`📡 URL ДЛЯ ПОДКЛЮЧЕНИЯ (MCP SERVER URL):`);
+    console.log(`${st.url}/sse`);
+    console.log(`------------------------------------------------------------`);
+    console.log(`🔑 КЛЮЧ ДОСТУПА (BEARER TOKEN):`);
+    console.log(`${config.bearerToken}`);
+    console.log(`------------------------------------------------------------\n`);
   }
 });
 

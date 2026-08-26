@@ -56,8 +56,8 @@ EOF
     echo "  - Остановить службу:                sudo ./service.sh stop"
     echo ""
     echo "[*] Ожидание поднятия туннеля (показ последних логов)..."
-    sleep 2
-    journalctl -u "$SERVICE_NAME" -n 25 --no-pager
+    sleep 3
+    journalctl -o cat -u "$SERVICE_NAME" -n 20 --no-pager
     ;;
 
   status)
@@ -65,8 +65,12 @@ EOF
     ;;
 
   logs)
-    echo "[*] Просмотр логов в реальном времени (Ctrl+C для выхода)..."
-    journalctl -u "$SERVICE_NAME" -f
+    echo "[*] Просмотр чистых логов в реальном времени (Ctrl+C для выхода)..."
+    journalctl -o cat -u "$SERVICE_NAME" -f
+    ;;
+
+  info)
+    $APP_DIR/info.sh
     ;;
 
   restart)
