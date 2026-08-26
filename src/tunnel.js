@@ -131,7 +131,7 @@ class CloudflareTunnelManager extends EventEmitter {
       let resolved = false;
 
       try {
-        const args = ['tunnel', '--url', `http://127.0.0.1:${port}`, '--protocol', 'http2'];
+        const args = ['tunnel', '--url', `http://127.0.0.1:${port}`, '--no-autoupdate'];
         this.addLog(`[Cloudflare] Running: ${binaryPath} ${args.join(' ')}`);
 
         this.process = spawn(binaryPath, args, {

@@ -27,12 +27,20 @@ if [ -z "$URL" ]; then
     URL=$(journalctl -o cat -u remote-mcp-hub -n 50 2>/dev/null | grep -o 'https://[^ ]*\.trycloudflare\.com/sse' | tail -n1 || true)
 fi
 
+# Получаем публичный IP сервера
+PUBLIC_IP=$(curl -s4 --max-time 2 https://api.ipify.org 2>/dev/null || curl -s4 --max-time 2 https://ifconfig.me 2>/dev/null || true)
+
+echo " Вариант 1 (Cloudflare Tunnel - HTTPS):"
 if [ -n "$URL" ]; then
-    echo "🔗 MCP SERVER URL (вставьте в поле URL):"
-    echo "$URL"
+    echo " 👉 $URL"
 else
-    echo "🔗 MCP SERVER URL:"
-    echo "Туннель запускается... Проверьте логи через: sudo ./service.sh logs"
+    echo " (Туннель создается... Проверьте логи через: sudo ./service.sh logs)"
+fi
+
+if [ -n "$PUBLIC_IP" ]; then
+    echo ""
+    echo " Вариант 2 (Прямое подключение по IP сервера):"
+    echo " 👉 http://${PUBLIC_IP}:3800/sse"
 fi
 
 echo ""
@@ -41,7 +49,7 @@ echo ""
 
 if [ -n "$TOKEN" ]; then
     echo "🔑 BEARER TOKEN (вставьте в поле Token):"
-    echo "$TOKEN"
+    echo "👉 $TOKEN"
 else
     echo "🔑 BEARER TOKEN: не найден в config.json"
 fi
