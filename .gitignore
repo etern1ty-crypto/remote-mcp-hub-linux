@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+bin/
+Throne/
+
+# Local configuration & secrets
+config.json
+.env
+.env.*
+*.env
+
+# User projects & personal data
+Launcher_1.42_Source/
+project/
+
+# Logs & temp files
+*.log
+*.csv
+*.zip
+.DS_Store
+Thumbs.db
+test_sample.txt
+test_output.txt
+

@@ -1,0 +1,10 @@
+{
+  "port": 3800,
+  "bearerToken": "YOUR_SECURE_BEARER_TOKEN",
+  "allowedRoots": [],
+  "allowCommandExecution": true,
+  "defaultCommandTimeoutMs": 60000,
+  "maxFileSizeReadMb": 10,
+  "tunnelAutoStart": false,
+  "corsOrigins": "*"
+}

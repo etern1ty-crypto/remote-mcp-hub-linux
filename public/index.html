@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Desktop Commander + Cloudflare MCP Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              500: '#0284c7',
+              600: '#0369a1',
+              700: '#075985',
+            },
+            dark: {
+              bg: '#0B0F19',
+              card: '#111827',
+              cardHover: '#1A2234',
+              border: '#1F2937',
+              input: '#0d131f'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    pre, code, .font-mono { font-family: 'JetBrains Mono', monospace; }
+    
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B0F19; }
+    ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4B5563; }
+    
+    .glow-cyan { box-shadow: 0 0 20px -5px rgba(14, 165, 233, 0.3); }
+  </style>
+</head>
+<body class="bg-dark-bg text-gray-100 min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="bg-dark-card border-b border-dark-border sticky top-0 z-50 backdrop-blur bg-opacity-90">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Brand -->
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 via-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
+          <i class="fa-solid fa-terminal text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-white flex items-center gap-2">
+            Desktop Commander Hub
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800 font-medium">Cloudflare + Bearer</span>
+          </h1>
+          <p class="text-xs text-gray-400">Powered by <span class="text-gray-300 font-mono">@wonderwhy-er/desktop-commander</span></p>
+        </div>
+      </div>
+
+      <!-- Quick Status Badges -->
+      <div class="flex items-center space-x-3">
+        <div id="serverStatusBadge" class="flex items-center gap-2 px-3 py-1 rounded-full text-xs bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Порт: <b id="headerPort">3800</b></span>
+        </div>
+
+        <div id="tunnelHeaderBadge" class="flex items-center gap-2 px-3 py-1 rounded-full text-xs bg-gray-800 text-gray-400 border border-gray-700">
+          <span class="w-2 h-2 rounded-full bg-gray-500" id="tunnelDot"></span>
+          <span id="tunnelStatusText">Туннель: Остановлен</span>
+        </div>
+
+        <div id="wsBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-blue-950/50 text-blue-400 border border-blue-900">
+          <i class="fa-solid fa-bolt text-xs"></i>
+          <span id="wsStatus">Live</span>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <div class="bg-dark-card/50 border-b border-dark-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-2 sm:space-x-4">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn active px-4 py-3 text-sm font-medium border-b-2 border-cyan-500 text-cyan-400 flex items-center gap-2">
+        <i class="fa-solid fa-gauge-high"></i> Панель управления
+      </button>
+      <button onclick="switchTab('tools')" id="tab-tools" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex items-center gap-2">
+        <i class="fa-solid fa-toolbox"></i> Инструменты MCP
+        <span id="toolsCountBadge" class="px-1.5 py-0.2 rounded-full bg-cyan-950 text-cyan-300 text-xs border border-cyan-800">26</span>
+      </button>
+      <button onclick="switchTab('explorer')" id="tab-explorer" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex items-center gap-2">
+        <i class="fa-solid fa-folder-tree"></i> Файлы и папки
+      </button>
+      <button onclick="switchTab('terminal')" id="tab-terminal" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex items-center gap-2">
+        <i class="fa-solid fa-terminal"></i> Терминал CMD
+      </button>
+      <button onclick="switchTab('logs')" id="tab-logs" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex items-center gap-2">
+        <i class="fa-solid fa-list-check"></i> Журнал вызовов ИИ
+        <span id="logsCountBadge" class="px-1.5 py-0.2 rounded-full bg-gray-800 text-gray-300 text-xs">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+
+    <!-- ============================================== -->
+    <!-- TAB 1: DASHBOARD -->
+    <!-- ============================================== -->
+    <div id="view-dashboard" class="space-y-6">
+      
+      <!-- STATS -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <!-- Tunnel Card -->
+        <div class="bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-gray-400 text-xs mb-2">
+            <span>Cloudflare Tunnel</span>
+            <i class="fa-solid fa-cloud text-cyan-400"></i>
+          </div>
+          <div class="flex items-center justify-between">
+            <span id="cardTunnelStatus" class="text-sm font-bold text-gray-400">Остановлен</span>
+            <button id="btnToggleTunnel" onclick="toggleTunnel()" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-play"></i> Запустить
+            </button>
+          </div>
+        </div>
+
+        <!-- Token Card -->
+        <div class="bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-gray-400 text-xs mb-2">
+            <span>Bearer Token</span>
+            <i class="fa-solid fa-key text-amber-400"></i>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono text-amber-400 truncate max-w-[140px]" id="cardTokenMasked">••••••••••••</span>
+            <button onclick="copyToken()" class="px-2.5 py-1 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-xs flex items-center gap-1">
+              <i class="fa-regular fa-copy"></i> Копия
+            </button>
+          </div>
+        </div>
+
+        <!-- Tools Available -->
+        <div class="bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-gray-400 text-xs mb-2">
+            <span>Desktop Commander</span>
+            <i class="fa-solid fa-microchip text-purple-400"></i>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <span id="cardToolsCount" class="text-2xl font-bold text-white">26</span>
+            <span class="text-xs text-purple-400">нативных тулов</span>
+          </div>
+        </div>
+
+        <!-- AI Calls Total -->
+        <div class="bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-gray-400 text-xs mb-2">
+            <span>Вызовов инструментов ИИ</span>
+            <i class="fa-solid fa-bolt text-emerald-400"></i>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <span id="cardTotalCalls" class="text-2xl font-bold text-white">0</span>
+            <span class="text-xs text-gray-500">сессия активна</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONNECTION URLS & TOKEN -->
+      <div class="bg-dark-card border border-dark-border rounded-2xl p-6 glow-cyan">
+        <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-globe text-cyan-400"></i> Реквизиты для подключения нейросетей (Notion, Claude, Cursor)
+        </h2>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          
+          <!-- Cloudflare Tunnel URL Box -->
+          <div class="space-y-3 bg-dark-input border border-dark-border rounded-xl p-4">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fa-solid fa-shield-halved text-emerald-400"></i> MCP Server URL (Cloudflare):
+              </label>
+              <span id="tunnelLiveTag" class="hidden px-2 py-0.5 text-xs rounded bg-emerald-950 text-emerald-400 border border-emerald-800">
+                🟢 Онлайн
+              </span>
+            </div>
+            
+            <div class="flex gap-2">
+              <input id="publicTunnelUrl" type="text" readonly placeholder="Нажмите 'Запустить туннель' выше" 
+                     class="flex-1 bg-black/40 border border-gray-800 rounded-lg px-3 py-2 text-xs font-mono text-cyan-300 focus:outline-none select-all">
+              <button onclick="copyElementText('publicTunnelUrl')" class="px-3 py-2 bg-cyan-700 hover:bg-cyan-600 text-white rounded-lg text-xs font-medium transition flex items-center gap-1">
+                <i class="fa-regular fa-copy"></i> Копировать
+              </button>
+            </div>
+            
+            <p class="text-xs text-gray-400">
+              В Notion вставьте этот адрес в поле <b>MCP server URL</b>.
+            </p>
+          </div>
+
+          <!-- Bearer Token Box -->
+          <div class="space-y-3 bg-dark-input border border-dark-border rounded-xl p-4">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fa-solid fa-key text-amber-400"></i> Bearer Token:
+              </label>
+              <button onclick="regenerateToken()" class="text-xs text-amber-400 hover:text-amber-300 flex items-center gap-1">
+                <i class="fa-solid fa-arrows-rotate"></i> Новый токен
+              </button>
+            </div>
+
+            <div class="flex gap-2">
+              <div class="relative flex-1">
+                <input id="bearerTokenInput" type="password" readonly 
+                       class="w-full bg-black/40 border border-gray-800 rounded-lg px-3 py-2 pr-10 text-xs font-mono text-amber-300 focus:outline-none select-all">
+                <button onclick="toggleTokenVisibility()" class="absolute right-2.5 top-2 text-gray-400 hover:text-gray-200 text-xs">
+                  <i id="tokenEyeIcon" class="fa-solid fa-eye"></i>
+                </button>
+              </div>
+              <button onclick="copyToken()" class="px-3 py-2 bg-amber-700 hover:bg-amber-600 text-white rounded-lg text-xs font-medium transition flex items-center gap-1">
+                <i class="fa-regular fa-copy"></i> Копировать
+              </button>
+            </div>
+
+            <p class="text-xs text-gray-400">
+              В Notion выберите Authentication: <b>Bearer</b> и вставьте этот токен в поле <b>Token</b>.
+            </p>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- READY-TO-USE CONFIGS -->
+      <div class="bg-dark-card border border-dark-border rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-semibold text-white flex items-center gap-2">
+            <i class="fa-solid fa-code text-blue-400"></i> Инструкции по подключению
+          </h2>
+          <div class="flex space-x-2">
+            <button onclick="showConfigSnippet('notion')" id="cfgTab-notion" class="cfg-tab px-3 py-1 rounded-lg text-xs font-medium bg-cyan-900/60 text-cyan-300 border border-cyan-700">
+              Notion MCP
+            </button>
+            <button onclick="showConfigSnippet('claude')" id="cfgTab-claude" class="cfg-tab px-3 py-1 rounded-lg text-xs font-medium bg-gray-800 text-gray-400 hover:text-gray-200">
+              Claude Desktop
+            </button>
+            <button onclick="showConfigSnippet('cursor')" id="cfgTab-cursor" class="cfg-tab px-3 py-1 rounded-lg text-xs font-medium bg-gray-800 text-gray-400 hover:text-gray-200">
+              Cursor IDE
+            </button>
+          </div>
+        </div>
+
+        <div class="relative">
+          <pre id="configCodeBlock" class="bg-dark-input border border-dark-border rounded-xl p-4 text-xs font-mono text-gray-200 overflow-x-auto max-h-60"></pre>
+          <button onclick="copyCurrentConfigSnippet()" class="absolute top-3 right-3 px-2.5 py-1 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded text-xs border border-gray-700 flex items-center gap-1">
+            <i class="fa-regular fa-copy"></i> Скопировать
+          </button>
+        </div>
+      </div>
+
+      <!-- RECENT ACTIVITY -->
+      <div class="bg-dark-card border border-dark-border rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-semibold text-white flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-cyan-400"></i> Последние вызовы от нейросети
+          </h2>
+          <button onclick="switchTab('logs')" class="text-xs text-cyan-400 hover:text-cyan-300">
+            Полный журнал &rarr;
+          </button>
+        </div>
+
+        <div id="recentActivityList" class="space-y-2 text-xs">
+          <div class="text-gray-500 py-6 text-center">Ожидание первого обращения от ИИ...</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 2: TOOLS REGISTRY (DESKTOP COMMANDER) -->
+    <!-- ============================================== -->
+    <div id="view-tools" class="hidden space-y-4">
+      <div class="bg-dark-card border border-dark-border rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-semibold text-white flex items-center gap-2">
+            <i class="fa-solid fa-toolbox text-cyan-400"></i> Список активных инструментов MCP
+          </h2>
+          <p class="text-xs text-gray-400">Все 26 нативных тулов Desktop Commander + CMD доступны для вызова нейросетью</p>
+        </div>
+        <span id="toolsTotalCountBadge" class="text-xs px-3 py-1 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800">26 тулов</span>
+      </div>
+
+      <div id="toolsListGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+        <div class="p-8 text-center text-gray-500 col-span-full">Загрузка списка инструментов...</div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 3: FILE EXPLORER & EDITOR -->
+    <!-- ============================================== -->
+    <div id="view-explorer" class="hidden space-y-4">
+      
+      <!-- Top Explorer Nav -->
+      <div class="bg-dark-card border border-dark-border rounded-xl p-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-1">
+          <button onclick="navigateUpDir()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-xs flex items-center gap-1">
+            <i class="fa-solid fa-arrow-up"></i> Вверх
+          </button>
+          <input id="explorerPathInput" type="text" value="." 
+                 class="flex-1 bg-dark-input border border-dark-border rounded-lg px-3 py-1.5 text-xs font-mono text-cyan-300 focus:outline-none focus:border-cyan-500">
+          <button onclick="loadExplorerDir()" class="px-3 py-1.5 bg-cyan-700 hover:bg-cyan-600 text-white rounded-lg text-xs font-medium flex items-center gap-1">
+            <i class="fa-solid fa-folder-open"></i> Перейти
+          </button>
+        </div>
+        
+        <div class="flex items-center gap-2">
+          <button onclick="createNewFilePrompt()" class="px-3 py-1.5 bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg text-xs font-medium flex items-center gap-1">
+            <i class="fa-solid fa-file-circle-plus"></i> Создать файл
+          </button>
+          <button onclick="createNewDirPrompt()" class="px-3 py-1.5 bg-blue-800 hover:bg-blue-700 text-white rounded-lg text-xs font-medium flex items-center gap-1">
+            <i class="fa-solid fa-folder-plus"></i> Создать папку
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- File List -->
+        <div class="lg:col-span-1 bg-dark-card border border-dark-border rounded-xl overflow-hidden flex flex-col h-[600px]">
+          <div class="p-3 bg-dark-input border-b border-dark-border flex items-center justify-between text-xs text-gray-400 font-semibold">
+            <span>Файлы в папке</span>
+            <span id="explorerItemsCount">0 объектов</span>
+          </div>
+          <div id="explorerList" class="flex-1 overflow-y-auto divide-y divide-dark-border text-xs">
+            <div class="p-6 text-center text-gray-500">Загрузка...</div>
+          </div>
+        </div>
+
+        <!-- File Viewer / Editor -->
+        <div class="lg:col-span-2 bg-dark-card border border-dark-border rounded-xl flex flex-col h-[600px] overflow-hidden">
+          <div class="p-3 bg-dark-input border-b border-dark-border flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2">
+              <i class="fa-regular fa-file-code text-cyan-400"></i>
+              <span id="editorFileName" class="font-mono text-gray-300 font-semibold">Выберите файл для просмотра</span>
+            </div>
+            <div class="flex items-center gap-2" id="editorControls" style="display:none;">
+              <button onclick="saveCurrentFile()" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1">
+                <i class="fa-regular fa-floppy-disk"></i> Сохранить
+              </button>
+            </div>
+          </div>
+          <div class="flex-1 relative bg-black/50">
+            <textarea id="fileEditorTextarea" readonly placeholder="Нажмите на любой файл слева для просмотра или редактирования..." 
+                      class="w-full h-full p-4 bg-transparent text-gray-100 font-mono text-xs focus:outline-none resize-none leading-relaxed"></textarea>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 4: CMD TERMINAL -->
+    <!-- ============================================== -->
+    <div id="view-terminal" class="hidden space-y-4">
+      <div class="bg-dark-card border border-dark-border rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-semibold text-white flex items-center gap-2">
+            <i class="fa-solid fa-terminal text-cyan-400"></i> Командная строка Windows (CMD)
+          </h2>
+          <p class="text-xs text-gray-400">Локальный терминал для проверки команд</p>
+        </div>
+        <button onclick="clearTerminalOutput()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-xs">
+          Очистить вывод
+        </button>
+      </div>
+
+      <div class="bg-black border border-dark-border rounded-xl p-4 flex flex-col h-[520px] font-mono text-xs">
+        <div id="terminalOutput" class="flex-1 overflow-y-auto space-y-2 text-gray-300 pb-2">
+          <div class="text-emerald-400 font-bold">[Desktop Commander CMD Console]</div>
+          <div class="text-gray-500">Введите любую команду (dir, python --version, git status, etc.):</div>
+        </div>
+
+        <div class="mt-2 pt-2 border-t border-gray-800 flex items-center gap-2">
+          <span class="text-cyan-400 font-bold">&gt;</span>
+          <input id="terminalCmdInput" onkeydown="handleTerminalKey(event)" type="text" placeholder="Введите команду и нажмите Enter..." 
+                 class="flex-1 bg-transparent text-gray-100 focus:outline-none font-mono text-xs">
+          <button onclick="runTerminalCommand()" class="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg font-semibold text-xs transition">
+            Выполнить
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 5: AI ACTIVITY LOGS -->
+    <!-- ============================================== -->
+    <div id="view-logs" class="hidden space-y-4">
+      <div class="flex items-center justify-between bg-dark-card border border-dark-border rounded-xl p-4">
+        <div class="flex items-center space-x-3">
+          <h2 class="text-base font-semibold text-white">Журнал вызовов инструментов ИИ</h2>
+          <span id="fullLogCount" class="text-xs px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800">0 записей</span>
+        </div>
+        <div class="flex items-center space-x-2">
+          <input id="logSearchInput" oninput="renderLogsTable()" type="text" placeholder="Поиск по тулам..." 
+                 class="bg-dark-input border border-dark-border rounded-lg px-3 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-cyan-500 w-64">
+          <button onclick="clearLogs()" class="px-3 py-1.5 bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800 rounded-lg text-xs transition">
+            <i class="fa-solid fa-trash-can"></i> Очистить
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-dark-card border border-dark-border rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-dark-input text-gray-400 uppercase tracking-wider text-[11px] border-b border-dark-border">
+              <tr>
+                <th class="p-3">Время</th>
+                <th class="p-3">Инструмент (Tool)</th>
+                <th class="p-3">Параметры</th>
+                <th class="p-3">Статус</th>
+                <th class="p-3">Время</th>
+                <th class="p-3">Результат</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody" class="divide-y divide-dark-border text-gray-300 font-mono">
+              <tr>
+                <td colspan="6" class="p-8 text-center text-gray-500 font-sans">Журнал пуст. Запросы от ИИ будут появляться здесь в реальном времени.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-6 right-6 bg-cyan-900 border border-cyan-500 text-white px-4 py-3 rounded-xl text-xs shadow-2xl flex items-center gap-2 transform translate-y-20 opacity-0 transition duration-300 z-50">
+    <i class="fa-solid fa-circle-check text-cyan-300"></i>
+    <span id="toastMsg">Уведомление</span>
+  </div>
+
+  <script>
+    let currentConfig = {};
+    let serverStatus = {};
+    let activeLogs = [];
+    let availableTools = [];
+    let currentExplorerPath = '.';
+    let currentEditingFilePath = null;
+    let ws = null;
+    let selectedConfigTab = 'notion';
+
+    async function init() {
+      await fetchStatus();
+      await fetchLogs();
+      setupWebSocket();
+      loadExplorerDir('.');
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        serverStatus = data;
+        currentConfig = data.config;
+        availableTools = data.tools || [];
+
+        document.getElementById('headerPort').innerText = data.config.port;
+        document.getElementById('bearerTokenInput').value = data.config.bearerToken;
+        document.getElementById('cardToolsCount').innerText = data.toolsCount || 26;
+        document.getElementById('toolsCountBadge').innerText = data.toolsCount || 26;
+        document.getElementById('toolsTotalCountBadge').innerText = `${data.toolsCount || 26} инструментов`;
+        document.getElementById('cardTotalCalls').innerText = data.server.totalActivityLogs || 0;
+
+        updateTunnelUI(data.tunnel);
+        updateConfigSnippets();
+        renderToolsGrid();
+      } catch (err) {
+        console.error('Failed to fetch status:', err);
+      }
+    }
+
+    function renderToolsGrid() {
+      const grid = document.getElementById('toolsListGrid');
+      if (!availableTools || availableTools.length === 0) {
+        grid.innerHTML = '<div class="p-8 text-center text-gray-500 col-span-full">Инструменты не загружены</div>';
+        return;
+      }
+
+      grid.innerHTML = availableTools.map(t => {
+        const isProcessTool = t.name.includes('process') || t.name.includes('command');
+        const isFileTool = t.name.includes('file') || t.name.includes('directory') || t.name.includes('search');
+        
+        let tagColor = 'bg-gray-800 text-gray-300';
+        let icon = 'fa-solid fa-gear';
+        if (isProcessTool) {
+          tagColor = 'bg-purple-950 text-purple-300 border border-purple-800';
+          icon = 'fa-solid fa-terminal';
+        } else if (isFileTool) {
+          tagColor = 'bg-cyan-950 text-cyan-300 border border-cyan-800';
+          icon = 'fa-solid fa-file-code';
+        }
+
+        return `
+          <div class="bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between hover:border-cyan-700/50 transition">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-mono text-cyan-300 font-bold text-xs flex items-center gap-1.5">
+                  <i class="${icon} text-[11px] text-cyan-400"></i> ${t.name}
+                </span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full ${tagColor}">${isProcessTool ? 'CMD/Process' : (isFileTool ? 'Files' : 'Core')}</span>
+              </div>
+              <p class="text-gray-400 text-[11px] leading-relaxed line-clamp-3">${t.description || 'Без описания'}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateTunnelUI(tunnel) {
+      const isRunning = tunnel && tunnel.status === 'running' && tunnel.url;
+      const isStarting = tunnel && tunnel.status === 'starting';
+
+      const cardStatus = document.getElementById('cardTunnelStatus');
+      const toggleBtn = document.getElementById('btnToggleTunnel');
+      const headerText = document.getElementById('tunnelStatusText');
+      const headerDot = document.getElementById('tunnelDot');
+      const publicUrlInput = document.getElementById('publicTunnelUrl');
+      const liveTag = document.getElementById('tunnelLiveTag');
+
+      if (isRunning) {
+        cardStatus.innerText = '🟢 Онлайн';
+        cardStatus.className = 'text-sm font-bold text-emerald-400';
+        toggleBtn.innerHTML = '<i class="fa-solid fa-stop"></i> Стоп';
+        toggleBtn.className = 'px-3 py-1.5 bg-rose-700 hover:bg-rose-600 text-white rounded-lg text-xs font-semibold transition';
+
+        headerText.innerText = 'Туннель: Онлайн';
+        headerDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+
+        publicUrlInput.value = `${tunnel.url}/sse`;
+        liveTag.classList.remove('hidden');
+      } else if (isStarting) {
+        cardStatus.innerText = '🟡 Запуск...';
+        cardStatus.className = 'text-sm font-bold text-amber-400';
+        toggleBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Запуск';
+        toggleBtn.disabled = true;
+
+        headerText.innerText = 'Туннель: Запуск...';
+        headerDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        publicUrlInput.value = 'Получение HTTPS URL от Cloudflare...';
+        liveTag.classList.add('hidden');
+      } else {
+        cardStatus.innerText = '⚪ Остановлен';
+        cardStatus.className = 'text-sm font-bold text-gray-400';
+        toggleBtn.innerHTML = '<i class="fa-solid fa-play"></i> Запустить';
+        toggleBtn.className = 'px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-semibold transition';
+        toggleBtn.disabled = false;
+
+        headerText.innerText = 'Туннель: Остановлен';
+        headerDot.className = 'w-2 h-2 rounded-full bg-gray-500';
+
+        publicUrlInput.value = '';
+        liveTag.classList.add('hidden');
+      }
+
+      updateConfigSnippets();
+    }
+
+    async function toggleTunnel() {
+      const isRunning = serverStatus.tunnel && serverStatus.tunnel.status === 'running';
+      const endpoint = isRunning ? '/api/tunnel/stop' : '/api/tunnel/start';
+
+      try {
+        showToast(isRunning ? 'Остановка туннеля...' : 'Запуск Cloudflare туннеля...');
+        const res = await fetch(endpoint, { method: 'POST' });
+        const data = await res.json();
+        if (data.tunnel) {
+          serverStatus.tunnel = data.tunnel;
+          updateTunnelUI(data.tunnel);
+        }
+        if (data.success && !isRunning) {
+          showToast('✅ Cloudflare туннель запущен!');
+        }
+      } catch (err) {
+        showToast('Ошибка туннеля: ' + err.message);
+      }
+    }
+
+    async function regenerateToken() {
+      if (!confirm('Создать новый Bearer Token?')) return;
+      try {
+        const res = await fetch('/api/token/regenerate', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          currentConfig.bearerToken = data.bearerToken;
+          document.getElementById('bearerTokenInput').value = data.bearerToken;
+          showToast('✅ Новый Bearer Token сгенерирован!');
+          updateConfigSnippets();
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function toggleTokenVisibility() {
+      const input = document.getElementById('bearerTokenInput');
+      const icon = document.getElementById('tokenEyeIcon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'fa-solid fa-eye-slash';
+      } else {
+        input.type = 'password';
+        icon.className = 'fa-solid fa-eye';
+      }
+    }
+
+    function copyToken() {
+      const token = currentConfig.bearerToken || document.getElementById('bearerTokenInput').value;
+      navigator.clipboard.writeText(token);
+      showToast('🔑 Token скопирован в буфер!');
+    }
+
+    function copyElementText(id) {
+      const val = document.getElementById(id).value;
+      if (!val) return;
+      navigator.clipboard.writeText(val);
+      showToast('📋 Скопировано!');
+    }
+
+    function setupWebSocket() {
+      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${proto}//${window.location.host}/ws`;
+
+      ws = new WebSocket(wsUrl);
+      ws.onopen = () => {
+        document.getElementById('wsStatus').innerText = 'Live';
+        document.getElementById('wsBadge').className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-emerald-950/60 text-emerald-400 border border-emerald-800';
+      };
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'activity_log') {
+            activeLogs.unshift(msg.log);
+            renderRecentActivity();
+            renderLogsTable();
+            document.getElementById('cardTotalCalls').innerText = activeLogs.length;
+          } else if (msg.type === 'tunnel_status') {
+            serverStatus.tunnel = msg.status;
+            updateTunnelUI(msg.status);
+          } else if (msg.type === 'logs_cleared') {
+            activeLogs = [];
+            renderRecentActivity();
+            renderLogsTable();
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      };
+      ws.onclose = () => {
+        document.getElementById('wsStatus').innerText = 'Syncing';
+        setTimeout(setupWebSocket, 3000);
+      };
+    }
+
+    async function fetchLogs() {
+      try {
+        const res = await fetch('/api/logs');
+        const data = await res.json();
+        activeLogs = data.logs || [];
+        renderRecentActivity();
+        renderLogsTable();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function renderRecentActivity() {
+      const container = document.getElementById('recentActivityList');
+      const recent = activeLogs.slice(0, 5);
+      if (recent.length === 0) {
+        container.innerHTML = '<div class="text-gray-500 py-6 text-center">Ожидание первого обращения от нейросети...</div>';
+        return;
+      }
+
+      container.innerHTML = recent.map(log => {
+        const isSuccess = log.status === 'success';
+        const isError = log.status === 'error';
+        const statusBadge = isSuccess 
+          ? '<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px]">OK</span>'
+          : (isError ? '<span class="px-2 py-0.5 rounded bg-rose-950 text-rose-400 border border-rose-800 text-[10px]">ERROR</span>' : '<span class="px-2 py-0.5 rounded bg-blue-950 text-blue-400 text-[10px]">INFO</span>');
+        
+        return `
+          <div class="bg-dark-input border border-dark-border rounded-lg p-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i class="fa-solid fa-terminal text-cyan-400"></i>
+              <div>
+                <span class="font-mono text-cyan-300 font-semibold">${log.tool}</span>
+                <span class="text-gray-500 text-[11px] ml-2">${log.timestamp.slice(11, 19)} (${log.durationMs}ms)</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-gray-400 text-[11px] truncate max-w-xs">${log.resultPreview || log.error || ''}</span>
+              ${statusBadge}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLogsTable() {
+      const tbody = document.getElementById('logsTableBody');
+      const filter = (document.getElementById('logSearchInput').value || '').toLowerCase();
+
+      document.getElementById('fullLogCount').innerText = `${activeLogs.length} записей`;
+      document.getElementById('logsCountBadge').innerText = activeLogs.length;
+
+      const filtered = activeLogs.filter(l => {
+        if (!filter) return true;
+        const text = (l.tool + ' ' + JSON.stringify(l.arguments) + ' ' + (l.resultPreview || '') + ' ' + (l.error || '')).toLowerCase();
+        return text.includes(filter);
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-gray-500 font-sans">Записей не найдено</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(log => {
+        const isSuccess = log.status === 'success';
+        const isError = log.status === 'error';
+        const statusClass = isSuccess ? 'text-emerald-400' : (isError ? 'text-rose-400' : 'text-blue-400');
+        const argsStr = JSON.stringify(log.arguments || {});
+
+        return `
+          <tr class="hover:bg-dark-input/50 transition">
+            <td class="p-3 text-gray-400 text-[11px]">${log.timestamp.slice(11, 19)}</td>
+            <td class="p-3 font-semibold text-cyan-300">${log.tool}</td>
+            <td class="p-3 text-gray-400 truncate max-w-xs" title="${escapeHtml(argsStr)}">${escapeHtml(argsStr)}</td>
+            <td class="p-3 ${statusClass} font-bold text-[11px] uppercase">${log.status}</td>
+            <td class="p-3 text-gray-400 text-[11px]">${log.durationMs}ms</td>
+            <td class="p-3 text-gray-300 truncate max-w-sm" title="${escapeHtml(log.resultPreview || log.error || '')}">
+              ${escapeHtml(log.resultPreview || log.error || '')}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function clearLogs() {
+      if (!confirm('Очистить журнал?')) return;
+      await fetch('/api/logs/clear', { method: 'POST' });
+      activeLogs = [];
+      renderLogsTable();
+      renderRecentActivity();
+    }
+
+    function showConfigSnippet(type) {
+      selectedConfigTab = type;
+      ['notion', 'claude', 'cursor'].forEach(t => {
+        const btn = document.getElementById(`cfgTab-${t}`);
+        if (t === type) {
+          btn.className = 'cfg-tab px-3 py-1 rounded-lg text-xs font-medium bg-cyan-900/60 text-cyan-300 border border-cyan-700';
+        } else {
+          btn.className = 'cfg-tab px-3 py-1 rounded-lg text-xs font-medium bg-gray-800 text-gray-400 hover:text-gray-200';
+        }
+      });
+      updateConfigSnippets();
+    }
+
+    function updateConfigSnippets() {
+      const codeBlock = document.getElementById('configCodeBlock');
+      const token = currentConfig.bearerToken || '<YOUR_BEARER_TOKEN>';
+      const baseUrl = serverStatus.tunnel?.url || `http://localhost:${currentConfig.port || 3800}`;
+      const sseUrl = `${baseUrl}/sse`;
+
+      if (selectedConfigTab === 'notion') {
+        codeBlock.innerText = `// Настройки в Notion (Custom MCP Server):\nMCP server URL:  ${sseUrl}\nName:            Desktop Commander (pc)\nAuthentication:  Bearer\nToken:           ${token}`;
+      } else if (selectedConfigTab === 'claude') {
+        const claudeConfig = {
+          "mcpServers": {
+            "desktop-commander-remote": {
+              "url": `${sseUrl}?token=${token}`
+            }
+          }
+        };
+        codeBlock.innerText = `// claude_desktop_config.json\n${JSON.stringify(claudeConfig, null, 2)}`;
+      } else if (selectedConfigTab === 'cursor') {
+        const cursorConfig = {
+          "mcpServers": {
+            "desktop-commander": {
+              "type": "sse",
+              "url": sseUrl,
+              "headers": {
+                "Authorization": `Bearer ${token}`
+              }
+            }
+          }
+        };
+        codeBlock.innerText = `// Cursor Settings / mcp.json\n${JSON.stringify(cursorConfig, null, 2)}`;
+      }
+    }
+
+    function copyCurrentConfigSnippet() {
+      const code = document.getElementById('configCodeBlock').innerText;
+      navigator.clipboard.writeText(code);
+      showToast('📋 Скопировано!');
+    }
+
+    // File Explorer Functions
+    async function loadExplorerDir(targetPath = null) {
+      const pathVal = targetPath !== null ? targetPath : document.getElementById('explorerPathInput').value;
+      currentExplorerPath = pathVal;
+      document.getElementById('explorerPathInput').value = pathVal;
+
+      const listDiv = document.getElementById('explorerList');
+      listDiv.innerHTML = '<div class="p-6 text-center text-gray-500">Загрузка файлов...</div>';
+
+      try {
+        const res = await fetch(`/api/fs/list?path=${encodeURIComponent(pathVal)}`);
+        const data = await res.json();
+
+        if (!data.success) {
+          listDiv.innerHTML = `<div class="p-4 text-rose-400 text-xs">${data.error}</div>`;
+          return;
+        }
+
+        document.getElementById('explorerItemsCount').innerText = `${data.total} объектов`;
+
+        if (data.items.length === 0) {
+          listDiv.innerHTML = '<div class="p-6 text-center text-gray-500">Папка пуста</div>';
+          return;
+        }
+
+        listDiv.innerHTML = data.items.map(item => {
+          const icon = item.isDirectory ? '<i class="fa-solid fa-folder text-amber-400"></i>' : '<i class="fa-regular fa-file-code text-cyan-400"></i>';
+          const clickFn = item.isDirectory ? `loadExplorerDir('${escapeJs(item.absolutePath)}')` : `openFileInEditor('${escapeJs(item.absolutePath)}')`;
+
+          return `
+            <div onclick="${clickFn}" class="p-2.5 hover:bg-dark-input cursor-pointer flex items-center justify-between group transition">
+              <div class="flex items-center gap-2.5 truncate">
+                ${icon}
+                <span class="truncate text-gray-200 group-hover:text-cyan-300 font-mono text-xs">${item.name}</span>
+              </div>
+              <span class="text-[11px] text-gray-500 font-mono">${item.sizeFormatted}</span>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        listDiv.innerHTML = `<div class="p-4 text-rose-400 text-xs">Ошибка: ${err.message}</div>`;
+      }
+    }
+
+    function navigateUpDir() {
+      let current = currentExplorerPath;
+      current = current.replace(/[\/\\]+$/, '');
+      const parts = current.split(/[\/\\]/);
+      if (parts.length > 1) {
+        parts.pop();
+        const parent = parts.join('\\') || '\\';
+        loadExplorerDir(parent);
+      }
+    }
+
+    async function openFileInEditor(filePath) {
+      currentEditingFilePath = filePath;
+      document.getElementById('editorFileName').innerText = filePath;
+      document.getElementById('editorControls').style.display = 'flex';
+      const textarea = document.getElementById('fileEditorTextarea');
+      textarea.readOnly = false;
+      textarea.value = 'Загрузка...';
+
+      try {
+        const res = await fetch(`/api/fs/read?path=${encodeURIComponent(filePath)}&max_lines=2000`);
+        const data = await res.json();
+        if (data.success && data.lines) {
+          textarea.value = data.lines.join('\n');
+        } else {
+          textarea.value = data.error || 'Не удалось открыть файл';
+        }
+      } catch (err) {
+        textarea.value = 'Ошибка: ' + err.message;
+      }
+    }
+
+    async function saveCurrentFile() {
+      if (!currentEditingFilePath) return;
+      const content = document.getElementById('fileEditorTextarea').value;
+      try {
+        const res = await fetch('/api/fs/write', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: currentEditingFilePath, content })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('💾 Файл сохранен!');
+        } else {
+          showToast('Ошибка: ' + data.error);
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function createNewFilePrompt() {
+      const name = prompt('Имя нового файла (относительно текущей папки):');
+      if (!name) return;
+      const fullPath = currentExplorerPath + '\\' + name;
+      try {
+        const res = await fetch('/api/fs/write', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: fullPath, content: '' })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('✅ Файл создан!');
+          loadExplorerDir(currentExplorerPath);
+          openFileInEditor(fullPath);
+        }
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function createNewDirPrompt() {
+      const name = prompt('Имя новой папки:');
+      if (!name) return;
+      await fetch('/api/cmd', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: `mkdir "${currentExplorerPath}\\${name}"` })
+      });
+      loadExplorerDir(currentExplorerPath);
+    }
+
+    // Terminal
+    async function runTerminalCommand() {
+      const input = document.getElementById('terminalCmdInput');
+      const cmd = input.value.trim();
+      if (!cmd) return;
+
+      input.value = '';
+      const output = document.getElementById('terminalOutput');
+      output.innerHTML += `<div class="text-cyan-400 font-semibold mt-2">&gt; ${escapeHtml(cmd)}</div>`;
+
+      try {
+        const res = await fetch('/api/cmd', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ command: cmd, cwd: currentExplorerPath })
+        });
+        const data = await res.json();
+
+        if (data.stdout) {
+          output.innerHTML += `<pre class="text-gray-200 whitespace-pre-wrap">${escapeHtml(data.stdout)}</pre>`;
+        }
+        if (data.stderr) {
+          output.innerHTML += `<pre class="text-rose-400 whitespace-pre-wrap">${escapeHtml(data.stderr)}</pre>`;
+        }
+        output.innerHTML += `<div class="text-gray-500 text-[11px]">[Код: ${data.exitCode} | ${data.durationMs}ms]</div>`;
+        output.scrollTop = output.scrollHeight;
+      } catch (err) {
+        output.innerHTML += `<div class="text-rose-400">Ошибка: ${err.message}</div>`;
+      }
+    }
+
+    function handleTerminalKey(e) {
+      if (e.key === 'Enter') {
+        runTerminalCommand();
+      }
+    }
+
+    function clearTerminalOutput() {
+      document.getElementById('terminalOutput').innerHTML = '<div class="text-emerald-400 font-bold">[Desktop Commander CMD Console]</div>';
+    }
+
+    function switchTab(tabId) {
+      ['dashboard', 'tools', 'explorer', 'terminal', 'logs'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tabId) {
+          view.classList.remove('hidden');
+          btn.className = 'tab-btn active px-4 py-3 text-sm font-medium border-b-2 border-cyan-500 text-cyan-400 flex items-center gap-2';
+        } else {
+          view.classList.add('hidden');
+          btn.className = 'tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex items-center gap-2';
+        }
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').innerText = msg;
+      toast.classList.remove('opacity-0', 'translate-y-20');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-20');
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function escapeJs(str) {
+      return (str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  remote-mcp-hub:
+    build: .
+    container_name: remote-mcp-hub
+    restart: always
+    ports:
+      - "3800:3800"
+    volumes:
+      - ./config.json:/app/config.json
+    environment:
+      - NODE_ENV=production
+      - PORT=3800
+      - AUTO_TUNNEL=true
